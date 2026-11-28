@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>척척! 삼각형 작도 실험실</title>
+  <!-- Google Fonts: Noto Sans KR & Jua for friendly educational math lab look -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-lab: #f4f7fb;
+      --panel-bg: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text-main: #1e293b;
+      --text-sub: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: var(--bg-lab);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* 1024x768 이상 가로 화면에서 스크롤 없이 한 화면 대시보드 유지 */
+    @media (min-width: 1024px) {
+      body {
+        height: 100vh;
+        overflow: hidden;
+      }
+    }
+
+    .font-display {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* 커스텀 레인지 슬라이더 (태블릿 터치 최적화) */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover,
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+      background: #1d4ed8;
+    }
+
+    input[type="range"].angle-slider::-webkit-slider-thumb {
+      background: #f59e0b;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.4);
+    }
+
+    /* 모눈종이 캔버스 컨테이너 배경 */
+    .canvas-wrapper {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+      background-position: center center;
+    }
+
+    /* 배지 팝 애니메이션 */
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      70% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .badge-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 스크롤바 최소화 */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- 상단 헤더: 앱 타이틀 & 수업 안내 -->
+  <header class="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-sm z-10">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md">
+        <!-- 컴퍼스 & 삼각형 아이콘 SVG -->
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="2"/>
+          <path d="M10.5 6.8 5 21"/>
+          <path d="M13.5 6.8 19 21"/>
+          <path d="M6.5 15h11"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-display text-2xl text-slate-900 tracking-wide">척척! 삼각형 작도 실험실</h1>
+          <span class="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">중2 수학 · 도형의 성질 도입</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500">눈금 없는 자와 컴퍼스로 세 가지 삼각형 작도 조건을 직접 실험해 보세요!</p>
+      </div>
+    </div>
+
+    <!-- 탐구 미션 달성 현황 요약 -->
+    <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+      <span class="text-sm font-bold text-slate-700">탐구 배지:</span>
+      <div class="flex items-center gap-1.5" id="header-badges">
+        <span id="hdr-badge-1" class="px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-500 transition-colors">과제1</span>
+        <span id="hdr-badge-2" class="px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-500 transition-colors">과제2</span>
+        <span id="hdr-badge-3" class="px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-500 transition-colors">과제3</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 3단 대시보드 레이아웃 (좌: 조작 영역 / 중: 결과 캔버스 / 우: 원리 및 탐구 과제) -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 min-h-0 overflow-y-auto lg:overflow-hidden">
+
+    <!-- 1. 좌측: 조작 영역 (3 columns on lg) -->
+    <section class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-col justify-between gap-3 overflow-y-auto thin-scroll">
+      <div class="space-y-3">
+        <!-- 작도 조건 선택 탭 -->
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">1. 작도 조건 선택</label>
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button type="button" data-mode="SSS" class="mode-tab py-2 px-1.5 rounded-lg text-sm font-bold transition-all bg-blue-600 text-white shadow">
+              세 변<br><span class="text-xs font-normal opacity-90">(SSS)</span>
+            </button>
+            <button type="button" data-mode="SAS" class="mode-tab py-2 px-1.5 rounded-lg text-sm font-bold transition-all text-slate-600 hover:bg-white/60">
+              두 변·끼인각<br><span class="text-xs font-normal opacity-80">(SAS)</span>
+            </button>
+            <button type="button" data-mode="ASA" class="mode-tab py-2 px-1.5 rounded-lg text-sm font-bold transition-all text-slate-600 hover:bg-white/60">
+              한 변·양 끝각<br><span class="text-xs font-normal opacity-80">(ASA)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 조작 변수 슬라이더 영역 -->
+        <div class="space-y-3 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-slate-700">2. 길이 및 각도 조절</span>
+            <span class="text-xs text-slate-500">단위: cm / °</span>
+          </div>
+
+          <!-- 변 a (기준변 BC) -->
+          <div id="ctrl-a" class="space-y-1">
+            <div class="flex justify-between items-center">
+              <label for="slider-a" class="text-base font-bold text-blue-700">변 a <span class="text-xs font-medium text-slate-500">(선분 BC)</span></label>
+              <span id="val-a" class="text-lg font-extrabold text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-lg">7</span>
+            </div>
+            <input id="slider-a" type="range" min="2" max="12" step="1" value="7" />
+          </div>
+
+          <!-- 변 b (선분 AC) - SSS, SAS에서 표시 -->
+          <div id="ctrl-b" class="space-y-1">
+            <div class="flex justify-between items-center">
+              <label for="slider-b" class="text-base font-bold text-emerald-700">변 b <span class="text-xs font-medium text-slate-500">(선분 AC)</span></label>
+              <span id="val-b" class="text-lg font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-lg">5</span>
+            </div>
+            <input id="slider-b" type="range" min="2" max="12" step="1" value="5" />
+          </div>
+
+          <!-- 변 c (선분 AB) - SSS에서만 표시 -->
+          <div id="ctrl-c" class="space-y-1">
+            <div class="flex justify-between items-center">
+              <label for="slider-c" class="text-base font-bold text-purple-700">변 c <span class="text-xs font-medium text-slate-500">(선분 AB)</span></label>
+              <span id="val-c" class="text-lg font-extrabold text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-lg">6</span>
+            </div>
+            <input id="slider-c" type="range" min="2" max="12" step="1" value="6" />
+          </div>
+
+          <!-- 각 B - ASA에서만 표시 -->
+          <div id="ctrl-angleB" class="space-y-1 hidden">
+            <div class="flex justify-between items-center">
+              <label for="slider-angleB" class="text-base font-bold text-amber-700">∠B <span class="text-xs font-medium text-slate-500">(왼쪽 끝각)</span></label>
+              <span id="val-angleB" class="text-lg font-extrabold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-lg">50°</span>
+            </div>
+            <input id="slider-angleB" class="angle-slider" type="range" min="15" max="150" step="5" value="50" />
+          </div>
+
+          <!-- 각 C (끼인각 또는 오른쪽 끝각) - SAS, ASA에서 표시 -->
+          <div id="ctrl-angleC" class="space-y-1 hidden">
+            <div class="flex justify-between items-center">
+              <label id="label-angleC" for="slider-angleC" class="text-base font-bold text-amber-700">∠C <span class="text-xs font-medium text-slate-500">(끼인각)</span></label>
+              <span id="val-angleC" class="text-lg font-extrabold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-lg">60°</span>
+            </div>
+            <input id="slider-angleC" class="angle-slider" type="range" min="15" max="150" step="5" value="60" />
+          </div>
+        </div>
+
+        <!-- 작도 순서 바꾸기 토글 (탐구 과제 3 연계) -->
+        <div class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-sm font-bold text-indigo-900 block">작도 순서 선택</span>
+              <span id="order-desc" class="text-xs text-indigo-700">기본: 기준변 먼저 그리기</span>
+            </div>
+            <button id="btn-order" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-300 text-indigo-700 font-bold text-xs shadow-sm hover:bg-indigo-100 active:scale-95 transition">
+              순서 바꾸기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 애니메이션 재생 컨트롤 버튼 -->
+      <div class="space-y-2 pt-2 border-t border-slate-200">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-play" type="button" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <span id="play-icon">⏸</span>
+            <span id="play-text">일시정지</span>
+          </button>
+          <button id="btn-replay" type="button" class="py-2.5 px-3 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-bold text-base shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <span>↺</span>
+            <span>다시 보기</span>
+          </button>
+        </div>
+
+        <!-- 배속 선택 -->
+        <div class="flex items-center justify-between bg-slate-100 px-3 py-1.5 rounded-xl">
+          <span class="text-xs font-bold text-slate-600">작도 속도</span>
+          <div class="flex gap-1">
+            <button type="button" data-speed="1" class="speed-btn px-3 py-1 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm border border-blue-200">1×</button>
+            <button type="button" data-speed="2" class="speed-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70">2×</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 중앙: 결과 영역 (6 columns on lg) -->
+    <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden min-h-[380px]">
+      <!-- 상단 단계 안내 배너 -->
+      <div id="step-banner" class="px-4 py-2.5 bg-blue-50 border-b border-blue-100 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span id="step-badge" class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-extrabold shrink-0">1단계</span>
+          <p id="step-text" class="text-base font-bold text-slate-800 truncate">눈금 없는 자로 기준선 BC를 긋습니다.</p>
+        </div>
+        <span id="progress-text" class="text-xs font-bold text-blue-700 shrink-0">0%</span>
+      </div>
+
+      <!-- 캔버스 무대 -->
+      <div id="canvas-container" class="relative flex-1 canvas-wrapper w-full h-full overflow-hidden">
+        <canvas id="lab-canvas" class="block w-full h-full"></canvas>
+
+        <!-- 작도 실패 안내 오버레이 카드 (실패 시 하단에 띄움) -->
+        <div id="fail-overlay" class="hidden absolute bottom-3 left-3 right-3 bg-red-50/95 backdrop-blur border-2 border-red-400 rounded-2xl p-3.5 shadow-lg">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-full bg-red-500 text-white flex items-center justify-center font-black text-lg shrink-0">!</div>
+            <div>
+              <h3 class="text-base font-extrabold text-red-800">삼각형 완성 불가!</h3>
+              <p id="fail-reason" class="text-sm sm:text-base font-medium text-red-700 mt-0.5 leading-snug">
+                가장 긴 변의 길이가 나머지 두 변의 합보다 크거나 같아 두 호가 만나지 않습니다.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 작도 성공 요약 뱃지 (성공 시 좌측 상단) -->
+        <div id="success-overlay" class="hidden absolute top-3 left-3 bg-emerald-50/95 backdrop-blur border border-emerald-300 rounded-xl px-3.5 py-2 shadow-sm">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+            <span class="text-sm font-extrabold text-emerald-800">삼각형 △ABC 작도 완성!</span>
+          </div>
+          <p id="success-summary" class="text-xs font-medium text-emerald-700 mt-0.5">세 변과 세 내각이 하나로 결정되었습니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 우측: 원리 및 탐구 과제 영역 (3 columns on lg) -->
+    <section class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-col gap-3 overflow-y-auto thin-scroll">
+      <!-- 핵심 원리 카드 -->
+      <div class="rounded-xl border-2 border-slate-200 p-3 bg-slate-50/70">
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-1.5">
+            <span>📐</span> 삼각형의 결정 조건
+          </h2>
+          <span id="rule-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700">
+            조건 만족 ✓
+          </span>
+        </div>
+        <div id="rule-formula" class="text-base font-bold text-blue-700 bg-white border border-slate-200 rounded-lg px-3 py-2 text-center my-1.5">
+          가장 긴 변 &lt; 나머지 두 변의 합
+        </div>
+        <p id="rule-detail" class="text-sm text-slate-600 leading-relaxed">
+          세 변의 길이가 주어질 때, 가장 긴 변의 길이가 다른 두 변의 길이의 합보다 작아야 삼각형이 하나로 결정됩니다.
+        </p>
+      </div>
+
+      <!-- 탐구 과제 영역 -->
+      <div class="flex-1 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-1.5">
+            <span>🔍</span> 수업 도입 탐구 과제
+          </h2>
+          <span class="text-xs text-slate-500 font-medium">직접 조작해 보세요!</span>
+        </div>
+
+        <!-- 과제 1 -->
+        <div id="task-card-1" class="rounded-xl border border-slate-200 p-3 bg-white transition-all">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-blue-100 text-blue-700">과제 1 · 세 변(SSS)</span>
+            <span id="task-status-1" class="text-xs font-bold text-slate-400">미완료</span>
+          </div>
+          <p class="text-sm font-medium text-slate-700 leading-snug">
+            세 변을 <strong>(3, 4, 8)</strong>로 맞추면 두 호는 어떻게 되나요? 삼각형이 만들어지는 길이 조건을 찾아보세요.
+          </p>
+          <button type="button" id="preset-task-1" class="mt-2 text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 transition">
+            👉 (3, 4, 8) 바로 설정하기
+          </button>
+        </div>
+
+        <!-- 과제 2 -->
+        <div id="task-card-2" class="rounded-xl border border-slate-200 p-3 bg-white transition-all">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-800">과제 2 · 한 변과 양 끝각</span>
+            <span id="task-status-2" class="text-xs font-bold text-slate-400">미완료</span>
+          </div>
+          <p class="text-sm font-medium text-slate-700 leading-snug">
+            양 끝각을 <strong>100°</strong>와 <strong>85°</strong>로 설정하면 왜 삼각형이 완성되지 않을까요?
+          </p>
+          <button type="button" id="preset-task-2" class="mt-2 text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-800 transition">
+            👉 (100°, 85°) 바로 설정하기
+          </button>
+        </div>
+
+        <!-- 과제 3 -->
+        <div id="task-card-3" class="rounded-xl border border-slate-200 p-3 bg-white transition-all">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">과제 3 · 작도 순서</span>
+            <span id="task-status-3" class="text-xs font-bold text-slate-400">미완료</span>
+          </div>
+          <p class="text-sm font-medium text-slate-700 leading-snug">
+            같은 수치에서 <strong>[순서 바꾸기]</strong>를 눌러도 항상 합동인 삼각형이 하나만 만들어지는지 확인해 보세요.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * 척척! 삼각형 작도 실험실 - 시뮬레이터 엔진
+     * 중학교 2학년 수학 수업 도입용 (1학년 삼각형 작도 조건 SSS, SAS, ASA 복습)
+     */
+    (function () {
+      // --- 상태 관리 객체 ---
+      const state = {
+        mode: 'SSS',        // 'SSS' | 'SAS' | 'ASA'
+        a: 7,               // 변 BC 길이 (2 ~ 12)
+        b: 5,               // 변 AC 길이 (2 ~ 12)
+        c: 6,               // 변 AB 길이 (2 ~ 12)
+        angleB: 50,         // ∠B 크기 (15 ~ 150)
+        angleC: 60,         // ∠C 크기 (15 ~ 150) - SAS에서는 끼인각 ∠C
+        altOrder: false,    // 작도 순서 바꾸기 여부 (과제 3)
+        isPlaying: true,    // 애니메이션 재생 여부
+        speed: 1,           // 1x 또는 2x
+        progress: 0,        // 전체 애니메이션 진행률 (0 ~ 1)
+        lastTimestamp: 0,
+        tasks: {
+          t1TestedFail: false,
+          t1Done: false,
+          t2Done: false,
+          t3Done: false
+        }
+      };
+
+      // --- DOM 요소 캐싱 ---
+      const canvas = document.getElementById('lab-canvas');
+      const ctx = canvas.getContext('2d');
+      const canvasContainer = document.getElementById('canvas-container');
+
+      const modeTabs = document.querySelectorAll('.mode-tab');
+      const sliderA = document.getElementById('slider-a');
+      const sliderB = document.getElementById('slider-b');
+      const sliderC = document.getElementById('slider-c');
+      const sliderAngleB = document.getElementById('slider-angleB');
+      const sliderAngleC = document.getElementById('slider-angleC');
+
+      const valA = document.getElementById('val-a');
+      const valB = document.getElementById('val-b');
+      const valC = document.getElementById('val-c');
+      const valAngleB = document.getElementById('val-angleB');
+      const valAngleC = document.getElementById('val-angleC');
+
+      const ctrlB = document.getElementById('ctrl-b');
+      const ctrlC = document.getElementById('ctrl-c');
+      const ctrlAngleB = document.getElementById('ctrl-angleB');
+      const ctrlAngleC = document.getElementById('ctrl-angleC');
+      const labelAngleC = document.getElementById('label-angleC');
+
+      const btnOrder = document.getElementById('btn-order');
+      const orderDesc = document.getElementById('order-desc');
+      const btnPlay = document.getElementById('btn-play');
+      const playIcon = document.getElementById('play-icon');
+      const playText = document.getElementById('play-text');
+      const btnReplay = document.getElementById('btn-replay');
+      const speedBtns = document.querySelectorAll('.speed-btn');
+
+      const stepBadge = document.getElementById('step-badge');
+      const stepText = document.getElementById('step-text');
+      const progressText = document.getElementById('progress-text');
+      const failOverlay = document.getElementById('fail-overlay');
+      const failReason = document.getElementById('fail-reason');
+      const successOverlay = document.getElementById('success-overlay');
+      const successSummary = document.getElementById('success-summary');
+
+      const ruleStatusBadge = document.getElementById('rule-status-badge');
+      const ruleFormula = document.getElementById('rule-formula');
+      const ruleDetail = document.getElementById('rule-detail');
+
+      // --- 캔버스 고해상도(Retina) 리사이즈 처리 ---
+      let canvasWidth = 600;
+      let canvasHeight = 450;
+
+      function resizeCanvas() {
+        const rect = canvasContainer.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvasWidth = Math.max(300, rect.width);
+        canvasHeight = Math.max(300, rect.height);
+        canvas.width = canvasWidth * dpr;
+        canvas.height = canvasHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // --- 수학 계산: 현재 조건에 따른 삼각형 유효성 및 꼭짓점 좌표 계산 ---
+      function evaluateTriangle() {
+        const { mode, a, b, c, angleB, angleC } = state;
+        const deg2rad = (deg) => (deg * Math.PI) / 180;
+        const rad2deg = (rad) => (rad * 180) / Math.PI;
+
+        if (mode === 'SSS') {
+          const maxSide = Math.max(a, b, c);
+          const sumOthers = a + b + c - maxSide;
+          const valid = maxSide < sumOthers;
+
+          if (!valid) {
+            return {
+              valid: false,
+              reason: `가장 긴 변(${maxSide})이 나머지 두 변의 합(${sumOthers})보다 크거나 같아 컴퍼스가 그린 두 호가 만나지 않습니다.`
+            };
+          }
+
+          // 제2코사인법칙으로 각 B, C 산출
+          // b^2 = a^2 + c^2 - 2ac cosB => cosB = (a^2 + c^2 - b^2) / (2ac)
+          const cosB = (a * a + c * c - b * b) / (2 * a * c);
+          const radB = Math.acos(Math.max(-1, Math.min(1, cosB)));
+          const degB = rad2deg(radB);
+
+          const cosC = (a * a + b * b - c * c) / (2 * a * b);
+          const radC = Math.acos(Math.max(-1, Math.min(1, cosC)));
+          const degC = rad2deg(radC);
+          const degA = 180 - degB - degC;
+
+          return {
+            valid: true,
+            a, b, c,
+            degA: Math.round(degA * 10) / 10,
+            degB: Math.round(degB * 10) / 10,
+            degC: Math.round(degC * 10) / 10,
+            radB,
+            radC
+          };
+        }
+
+        if (mode === 'SAS') {
+          // 변 a(BC), 변 b(AC), 끼인각 ∠C
+          const radC = deg2rad(angleC);
+          // 제2코사인법칙으로 변 c(AB) 계산
+          const cCalc = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(radC));
+          const cosB = (a * a + cCalc * cCalc - b * b) / (2 * a * cCalc);
+          const radB = Math.acos(Math.max(-1, Math.min(1, cosB)));
+          const degB = rad2deg(radB);
+          const degA = 180 - degB - angleC;
+
+          return {
+            valid: true,
+            a,
+            b,
+            c: Math.round(cCalc * 10) / 10,
+            degA: Math.round(degA * 10) / 10,
+            degB: Math.round(degB * 10) / 10,
+            degC: angleC,
+            radB,
+            radC
+          };
+        }
+
+        if (mode === 'ASA') {
+          // 변 a(BC), 양 끝각 ∠B, ∠C
+          if (angleB + angleC >= 180) {
+            return {
+              valid: false,
+              reason: `두 내각의 합(${angleB}° + ${angleC}° = ${angleB + angleC}°)이 180° 이상이므로 두 반직선이 위쪽에서 만나지 않습니다.`
+            };
+          }
+          const degA = 180 - angleB - angleC;
+          const radA = deg2rad(degA);
+          const radB = deg2rad(angleB);
+          const radC = deg2rad(angleC);
+
+          // 사인법칙: a / sinA = b / sinB = c / sinC
+          const bCalc = (a * Math.sin(radB)) / Math.sin(radA);
+          const cCalc = (a * Math.sin(radC)) / Math.sin(radA);
+
+          return {
+            valid: true,
+            a,
+            b: Math.round(bCalc * 10) / 10,
+            c: Math.round(cCalc * 10) / 10,
+            degA,
+            degB: angleB,
+            degC: angleC,
+            radB,
+            radC
+          };
+        }
+      }
+
+      // --- UI 및 원리 패널 업데이트 ---
+      function updateUI() {
+        // 슬라이더 숫자 배지 갱신
+        valA.textContent = state.a;
+        valB.textContent = state.b;
+        valC.textContent = state.c;
+        valAngleB.textContent = `${state.angleB}°`;
+        valAngleC.textContent = `${state.angleC}°`;
+
+        // 모드별 입력 컨트롤 표시/숨김
+        ctrlB.classList.toggle('hidden', state.mode === 'ASA');
+        ctrlC.classList.toggle('hidden', state.mode !== 'SSS');
+        ctrlAngleB.classList.toggle('hidden', state.mode !== 'ASA');
+        ctrlAngleC.classList.toggle('hidden', state.mode === 'SSS');
+
+        if (state.mode === 'SAS') {
+          labelAngleC.innerHTML = `∠C <span class="text-xs font-medium text-slate-500">(두 변의 끼인각)</span>`;
+          orderDesc.textContent = state.altOrder ? '순서 변경: 끼인각 ∠C 먼저 그리기' : '기본: 기준변 BC 먼저 그리기';
+        } else if (state.mode === 'ASA') {
+          labelAngleC.innerHTML = `∠C <span class="text-xs font-medium text-slate-500">(오른쪽 끝각)</span>`;
+          orderDesc.textContent = state.altOrder ? '순서 변경: 오른쪽 각 ∠C 먼저 그리기' : '기본: 왼쪽 각 ∠B 먼저 그리기';
+        } else {
+          orderDesc.textContent = state.altOrder ? '순서 변경: 점 C에서 먼저 호 그리기' : '기본: 점 B에서 먼저 호 그리기';
+        }
+
+        // 탭 활성화 스타일
+        modeTabs.forEach((tab) => {
+          const isActive = tab.dataset.mode === state.mode;
+          tab.className = isActive
+            ? 'mode-tab py-2 px-1.5 rounded-lg text-sm font-bold transition-all bg-blue-600 text-white shadow'
+            : 'mode-tab py-2 px-1.5 rounded-lg text-sm font-bold transition-all text-slate-600 hover:bg-white/60';
+        });
+
+        // 재생 버튼 텍스트
+        playIcon.textContent = state.isPlaying ? '⏸' : '▶';
+        playText.textContent = state.isPlaying ? '일시정지' : '작도 시작';
+
+        // 핵심 원리 카드 업데이트
+        const evalRes = evaluateTriangle();
+        if (evalRes.valid) {
+          ruleStatusBadge.textContent = '조건 만족 ✓';
+          ruleStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700';
+        } else {
+          ruleStatusBadge.textContent = '작도 불가 ✕';
+          ruleStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-red-100 text-red-700';
+        }
+
+        if (state.mode === 'SSS') {
+          ruleFormula.textContent = '가장 긴 변 < 나머지 두 변의 합';
+          ruleDetail.textContent = '세 변의 길이가 주어질 때, 가장 긴 변의 길이가 다른 두 변의 합보다 작아야 두 컴퍼스 호가 한 점에서 만납니다.';
+        } else if (state.mode === 'SAS') {
+          ruleFormula.textContent = '두 변의 길이 > 0,  0° < 끼인각 < 180°';
+          ruleDetail.textContent = '두 변의 길이와 그 끼인각의 크기가 주어지면, 양 끝점이 하나로 고정되어 삼각형이 유일하게 결정됩니다.';
+        } else {
+          ruleFormula.textContent = '한 변의 길이 > 0,  ∠B + ∠C < 180°';
+          ruleDetail.textContent = '한 변의 길이와 그 양 끝각이 주어질 때, 두 각의 합이 180°보다 작아야 두 반직선이 만나 삼각형을 이룹니다.';
+        }
+
+        checkExplorationTasks(evalRes);
+      }
+
+      // --- 탐구 과제 자동 달성 체크 ---
+      function checkExplorationTasks(evalRes) {
+        // 과제 1: SSS에서 (3, 4, 8) 실패 확인 후 유효한 SSS 삼각형 작도
+        if (state.mode === 'SSS') {
+          const sorted = [state.a, state.b, state.c].sort((x, y) => x - y);
+          if (sorted[0] === 3 && sorted[1] === 4 && sorted[2] === 8) {
+            state.tasks.t1TestedFail = true;
+          }
+          if (state.tasks.t1TestedFail && evalRes.valid && state.progress > 0.85) {
+            completeTask(1);
+          }
+        }
+
+        // 과제 2: ASA에서 두 각이 100°, 85° (또는 합이 180 이상) 확인
+        if (state.mode === 'ASA') {
+          const angles = [state.angleB, state.angleC].sort((x, y) => x - y);
+          if (angles[0] === 85 && angles[1] === 100 && state.progress > 0.7) {
+            completeTask(2);
+          }
+        }
+
+        // 과제 3: 순서 바꾸기를 활성화한 상태로 삼각형 완성
+        if (state.altOrder && evalRes.valid && state.progress > 0.95) {
+          completeTask(3);
+        }
+      }
+
+      function completeTask(num) {
+        const key = `t${num}Done`;
+        if (state.tasks[key]) return;
+        state.tasks[key] = true;
+
+        const card = document.getElementById(`task-card-${num}`);
+        const status = document.getElementById(`task-status-${num}`);
+        const hdrBadge = document.getElementById(`hdr-badge-${num}`);
+
+        card.classList.remove('border-slate-200', 'bg-white');
+        card.classList.add('border-emerald-400', 'bg-emerald-50/70', 'badge-pop');
+        status.textContent = '달성 완료! 🏅';
+        status.className = 'text-xs font-extrabold text-emerald-700';
+
+        hdrBadge.textContent = `과제${num} ✓`;
+        hdrBadge.className = 'px-2 py-0.5 rounded-lg text-xs font-extrabold bg-emerald-500 text-white shadow-sm badge-pop';
+      }
+
+      // --- 작도 도구(눈금 없는 자, 컴퍼스) 렌더링 헬퍼 ---
+      function drawRuler(x1, y1, x2, y2, alpha = 1) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const angle = Math.atan2(dy, dx);
+        const len = Math.hypot(dx, dy) + 70;
+
+        ctx.translate(x1, y1);
+        ctx.rotate(angle);
+
+        // 반투명 아크릴 눈금 없는 자 몸체
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.82)';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-25, 4, len, 32, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // 자 중앙 라벨 ('눈금 없는 자')
+        ctx.fillStyle = '#b45309';
+        ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('눈금 없는 자', len / 2 - 20, 24);
+        ctx.restore();
+      }
+
+      function drawCompass(pivotX, pivotY, tipX, tipY, alpha = 1) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        const midX = (pivotX + tipX) / 2;
+        const midY = (pivotY + tipY) / 2;
+        const dx = tipX - pivotX;
+        const dy = tipY - pivotY;
+        const dist = Math.hypot(dx, dy);
+        // 컴퍼스 손잡이 위치 (위쪽으로 솟은 이등변삼각형 꼭짓점)
+        const perpX = dy / (dist || 1);
+        const perpY = -dx / (dist || 1);
+        // 항상 화면 위쪽을 향하도록 보정
+        const sign = perpY < 0 ? 1 : -1;
+        const height = Math.max(95, dist * 0.65);
+        const headX = midX + perpX * height * sign;
+        const headY = midY + perpY * height * sign;
+
+        // 컴퍼스 다리 그림자
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.15)';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(headX + 3, headY + 4);
+        ctx.lineTo(pivotX + 3, pivotY + 4);
+        ctx.moveTo(headX + 3, headY + 4);
+        ctx.lineTo(tipX + 3, tipY + 4);
+        ctx.stroke();
+
+        // 금속 다리 1 (침 쪽)
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(headX, headY);
+        ctx.lineTo(pivotX, pivotY);
+        ctx.stroke();
+
+        // 바늘 촉
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 금속 다리 2 (연필심 쪽)
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(headX, headY);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+
+        // 연필심 끝점
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 상단 회전 손잡이
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(headX, headY, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(headX, headY, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // --- 각도 호(분도기/각 옮기기 시각화) 그리기 ---
+      function drawAngleArc(vx, vy, startAngle, endAngle, radius, color, labelText, progress = 1) {
+        if (progress <= 0) return;
+        ctx.save();
+        const curEnd = startAngle + (endAngle - startAngle) * progress;
+        ctx.beginPath();
+        ctx.moveTo(vx, vy);
+        ctx.arc(vx, vy, radius, startAngle, curEnd, endAngle < startAngle);
+        ctx.closePath();
+        ctx.fillStyle = color + '26'; // 15% 투명도 채움
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(vx, vy, radius, startAngle, curEnd, endAngle < startAngle);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        if (progress > 0.6 && labelText) {
+          const midAngle = (startAngle + endAngle) / 2;
+          const lx = vx + Math.cos(midAngle) * (radius + 20);
+          const ly = vy + Math.sin(midAngle) * (radius + 20);
+          ctx.fillStyle = color;
+          ctx.font = 'bold 14px "Noto Sans KR", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, lx, ly);
+        }
+        ctx.restore();
+      }
+
+      // --- 메인 캔버스 드로잉 루프 ---
+      function renderScene() {
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+        const evalRes = evaluateTriangle();
+        const p = state.progress;
+
+        // 화면 크기에 비례한 픽셀 스케일 계산 (삼각형이 항상 캔버스 중앙에 넉넉히 들어오도록)
+        const maxDimension = Math.max(state.a, state.b, state.c, 9);
+        const pxPerUnit = Math.min(canvasWidth * 0.58, canvasHeight * 0.52) / maxDimension;
+
+        // 기준선 BC 위치 설정 (화면 하단에서 약간 위쪽 중앙)
+        const baseLenPx = state.a * pxPerUnit;
+        const Bx = (canvasWidth - baseLenPx) / 2;
+        const By = canvasHeight * 0.74;
+        const Cx = Bx + baseLenPx;
+        const Cy = By;
+
+        // 꼭짓점 A 좌표 계산 (유효할 때)
+        let Ax = 0, Ay = 0;
+        if (evalRes.valid) {
+          const cPx = evalRes.c * pxPerUnit;
+          Ax = Bx + cPx * Math.cos(evalRes.radB);
+          Ay = By - cPx * Math.sin(evalRes.radB);
+          // 만약 삼각형이 너무 높아 위쪽을 벗어나면 살짝 아래로 시프트
+          if (Ay < 55) {
+            const shiftY = 55 - Ay;
+            Ay += shiftY;
+            // By, Cy도 함께 이동
+            return renderShiftedScene(evalRes, pxPerUnit, Bx, By + shiftY, Cx, Cy + shiftY, Ax, Ay);
+          }
+        }
+
+        renderShiftedScene(evalRes, pxPerUnit, Bx, By, Cx, Cy, Ax, Ay);
+      }
+
+      function renderShiftedScene(evalRes, pxPerUnit, Bx, By, Cx, Cy, Ax, Ay) {
+        const p = state.progress;
+        progressText.textContent = `${Math.round(p * 100)}%`;
+
+        // 4단계 구간 분할:
+        // [0.00 ~ 0.25] 1단계: 기준선 BC 긋기
+        // [0.25 ~ 0.55] 2단계: 첫 번째 조건 작도 (호 또는 각/변)
+        // [0.55 ~ 0.85] 3단계: 두 번째 조건 작도 (교점 찾기)
+        // [0.85 ~ 1.00] 4단계: 교점 A 연결 및 삼각형 완성(또는 실패 안내)
+
+        const s1 = Math.min(1, p / 0.25);
+        const s2 = p <= 0.25 ? 0 : Math.min(1, (p - 0.25) / 0.30);
+        const s3 = p <= 0.55 ? 0 : Math.min(1, (p - 0.55) / 0.30);
+        const s4 = p <= 0.85 ? 0 : Math.min(1, (p - 0.85) / 0.15);
+
+        // 오버레이 초기화
+        failOverlay.classList.add('hidden');
+        successOverlay.classList.add('hidden');
+
+        // ==========================================
+        // 1단계: 기준선 BC 그리기 (공통)
+        // ==========================================
+        const curCx = Bx + (Cx - Bx) * s1;
+        const curCy = By + (Cy - By) * s1;
+
+        ctx.save();
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(Bx, By);
+        ctx.lineTo(curCx, curCy);
+        ctx.stroke();
+
+        // 점 B, C 라벨 표시
+        drawVertexPoint(Bx, By, 'B', '#1e293b', 0, 22);
+        if (s1 > 0.9) {
+          drawVertexPoint(Cx, Cy, 'C', '#1e293b', 0, 22);
+        }
+
+        // 기준변 길이 라벨
+        if (s1 > 0.4) {
+          drawSideLabel((Bx + curCx) / 2, By + 22, `a = ${state.a}`, '#2563eb');
+        }
+        ctx.restore();
+
+        // 1단계 진행 중일 때 눈금 없는 자 표시
+        if (p < 0.25) {
+          stepBadge.textContent = '1단계';
+          stepBadge.className = 'px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-extrabold shrink-0';
+          stepText.textContent = `눈금 없는 자로 길이가 ${state.a}인 기준선 BC를 긋습니다.`;
+          drawRuler(Bx, By, Cx, Cy, 0.95);
+        }
+
+        // ==========================================
+        // 모드별 2~4단계 작도 애니메이션
+        // ==========================================
+        if (state.mode === 'SSS') {
+          renderSSS(evalRes, pxPerUnit, Bx, By, Cx, Cy, Ax, Ay, s2, s3, s4, p);
+        } else if (state.mode === 'SAS') {
+          renderSAS(evalRes, pxPerUnit, Bx, By, Cx, Cy, Ax, Ay, s2, s3, s4, p);
+        } else if (state.mode === 'ASA') {
+          renderASA(evalRes, pxPerUnit, Bx, By, Cx, Cy, Ax, Ay, s2, s3, s4, p);
+        }
+      }
+
+      // --- [모드 1: SSS] 세 변이 주어졌을 때 ---
+      function renderSSS(evalRes, pxPerUnit, Bx, By, Cx, Cy, Ax, Ay, s2, s3, s4, p) {
+        const rB = state.c * pxPerUnit; // 점 B 중심, 반지름 c
+        const rC = state.b * pxPerUnit; // 점 C 중심, 반지름 b
+
+        // 순서 바꾸기 지원: 기본은 B 먼저, altOrder는 C 먼저
+        const firstIsB = !state.altOrder;
+
+        const drawArcFromB = (prog, showTool) => {
+          if (prog <= 0) return;
+          const startAng = -Math.PI * 0.85;
+          const endAng = -Math.PI * 0.08;
+          const curAng = startAng + (endAng - startAng) * prog;
+
+          ctx.save();
+          ctx.strokeStyle = '#9333ea';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.arc(Bx, By, rB, startAng, curAng);
+          ctx.stroke();
+          ctx.restore();
+
+          if (showTool) {
+            const tipX = Bx + rB * Math.cos(curAng);
+            const tipY = By + rB * Math.sin(curAng);
+            drawCompass(Bx, By, tipX, tipY, 0.95);
+          }
+        };
+
+        const drawArcFromC = (prog, showTool) => {
+          if (prog <= 0) return;
+          const startAng = -Math.PI * 0.15;
+          const endAng = -Math.PI * 0.92;
+          const curAng = startAng + (endAng - startAng) * prog;
+
+          ctx.save();
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.arc(Cx, Cy, rC, startAng, curAng, true);
+          ctx.stroke();
+          ctx.restore();
+
+          if (showTool) {
+            const tipX = Cx + rC * Math.cos(curAng);
+            const tipY = Cy + rC * Math.sin(curAng);
+            drawCompass(Cx, Cy, tipX, tipY, 0.95);
+          }
+        };
+
+        // 2단계 & 3단계 그리기
+        if (firstIsB) {
+          drawArcFromB(s2, p >= 0.25 && p < 0.55);
+          drawArcFromC(s3, p >= 0.55 && p < 0.85);
+        } else {
+          drawArcFromC(s2, p >= 0.25 && p < 0.55);
+          drawArcFromB(s3, p >= 0.55 && p < 0.85);
+        }
+
+        // 단계 안내 배너 텍스트
+        if (p >= 0.25 && p < 0.55) {
+          stepBadge.textContent = '2단계';
+          stepText.textContent = firstIsB
+            ? `컴퍼스를 변 c(${state.c})만큼 벌려 점 B를 중심으로 호를 그립니다.`
+            : `컴퍼스를 변 b(${state.b})만큼 벌려 점 C를 중심으로 호를 그립니다.`;
+        } else if (p >= 0.55 && p < 0.85) {
+          stepBadge.textContent = '3단계';
+          stepText.textContent = firstIsB
+            ? `컴퍼스를 변 b(${state.b})만큼 벌려 점 C를 중심으로 호를 그립니다.`
+            : `컴퍼스를 변 c(${state.c})만큼 벌려 점 B를 중심으로 호를 그립니다.`;
+        } else if (p >= 0.85) {
+          if (evalRes.valid) {
+            stepBadge.textContent = '4단계';
+            stepBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold shrink-0';
+            stepText.textContent = '두 호의 교점 A를 찾아 선분 AB, AC를 이어 삼각형을 완성합니다!';
+            drawCompletedTriangle(evalRes, Bx, By, Cx, Cy, Ax, Ay, s4);
+          } else {
+            stepBadge.textContent = '작도 실패';
+            stepBadge.className = 'px-2.5 py-0.5 rounded-full bg-red-600 text-white text-xs font-extrabold shrink-0';
+            stepText.textContent = '두 컴퍼스 호가 만나지 않아 교점 A를 찾을 수 없습니다!';
+            drawSSSFailureIndicator(Bx, By, Cx, Cy, rB, rC);
+            failReason.textContent = evalRes.reason;
+            failOverlay.classList.remove('hidden');
+          }
+        }
+      }
+
+      // SSS 실패 시 두 원/호가 떨어져 있거나 포함되는 간격 표시
+      function drawSSSFailureIndicator(Bx, By, Cx, Cy, rB, rC) {
+        ctx.save();
+        // 점 B에서 오른쪽으로 rB 지점, 점 C에서 왼쪽으로 rC 지점 표시
+        const p1X = Math.min(Cx + 40, Bx + rB);
+        const p2X = Math.max(Bx - 40, Cx - rC);
+        const yPos = By - 35;
+
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(p1X, By);
+        ctx.lineTo(p1X, yPos);
+        ctx.lineTo(p2X, yPos);
+        ctx.lineTo(p2X, Cy);
+        ctx.stroke();
+
+        ctx.fillStyle = '#dc2626';
+        ctx.font = 'bold 14px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('교점 없음 (만나지 않음)', (Bx + Cx) / 2, yPos - 10);
+        ctx.restore();
+      }
+
+      // --- [모드 2: SAS] 두 변과 그 끼인각이 주어졌을 때 ---
+      function renderSAS(evalRes, pxPerUnit, Bx, By, Cx, Cy, Ax, Ay, s2, s3, s4, p) {
+        const bPx = state.b * pxPerUnit;
+        const rayAngle = Math.PI + evalRes.radC; // C에서 왼쪽 위 방향 각도 (canvas 좌표계 기준)
+        const rayEndX = Cx + Math.cos(rayAngle) * (bPx + 45);
+        const rayEndY = Cy + Math.sin(rayAngle) * (bPx + 45);
+
+        if (!state.altOrder) {
+          // 기본 순서: 2단계 끼인각 ∠C 그리기 -> 3단계 컴퍼스로 길이 b 자르기
+          if (s2 > 0) {
+            drawAngleArc(Cx, Cy, Math.PI, rayAngle, 38, '#f59e0b', `${state.angleC}°`, Math.min(1, s2 * 1.4));
+            const curRayX = Cx + (rayEndX - Cx) * s2;
+            const curRayY = Cy + (rayEndY - Cy) * s2;
+            ctx.save();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(Cx, Cy);
+            ctx.lineTo(curRayX, curRayY);
+            ctx.stroke();
+            ctx.restore();
+
+            if (p >= 0.25 && p < 0.55) {
+              drawRuler(Cx, Cy, rayEndX, rayEndY, 0.9);
+            }
+          }
+
+          if (s3 > 0) {
+            // 점 C 중심으로 반지름 b 호 그리기
+            const startAng = rayAngle - 0.35;
+            const endAng = rayAngle + 0.35;
+            const curAng = startAng + (endAng - startAng) * s3;
+
+            ctx.save();
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.arc(Cx, Cy, bPx, startAng, curAng);
+            ctx.stroke();
+            ctx.restore();
+
+            // 확정된 변 AC 실선
+            ctx.save();
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(Cx, Cy);
+            ctx.lineTo(Ax, Ay);
+            ctx.stroke();
+            ctx.restore();
+
+            if (p >= 0.55 && p < 0.85) {
+              const tipX = Cx + bPx * Math.cos(curAng);
+              const tipY = Cy + bPx * Math.sin(curAng);
+              drawCompass(Cx, Cy, tipX, tipY, 0.95);
+            }
+          }
+
+          if (p >= 0.25 && p < 0.55) {
+            stepBadge.textContent = '2단계';
+            stepText.textContent = `점 C를 꼭짓점으로 하여 크기가 ${state.angleC}°인 끼인각을 그립니다.`;
+          } else if (p >= 0.55 && p < 0.85) {
+            stepBadge.textContent = '3단계';
+            stepText.textContent = `컴퍼스를 변 b(${state.b})만큼 벌려 반직선 위에 점 A를 잡습니다.`;
+          }
+        } else {
+          // 순서 바꾸기: 2단계 컴퍼스로 반지름 b 호 먼저 그리기 -> 3단계 끼인각 ∠C 방향 반직선 긋기
+          if (s2 > 0) {
+            const startAng = -Math.PI * 0.9;
+            const endAng = -Math.PI * 0.1;
+            const curAng = startAng + (endAng - startAng) * s2;
+
+            ctx.save();
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.arc(Cx, Cy, bPx, startAng, curAng);
+            ctx.stroke();
+            ctx.restore();
+
+            if (p >= 0.25 && p < 0.55) {
+              const tipX = Cx + bPx * Math.cos(curAng);
+              const tipY = Cy + bPx * Math.sin(curAng);
+              drawCompass(Cx, Cy, tipX, tipY, 0.95);
+            }
+          }
+
+          if (s3 > 0) {
+            drawAngleArc(Cx, Cy, Math.PI, rayAngle, 38, '#f59e0b', `${state.angleC}°`, Math.min(1, s3 * 1.3));
+            const curX = Cx + (Ax - Cx) * s3;
+            const curY = Cy + (Ay - Cy) * s3;
+            ctx.save();
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(Cx, Cy);
+            ctx.lineTo(curX, curY);
+            ctx.stroke();
+            ctx.restore();
+
+            if (p >= 0.55 && p < 0.85) {
+              drawRuler(Cx, Cy, Ax, Ay, 0.9);
+            }
+          }
+
+          if (p >= 0.25 && p < 0.55) {
+            stepBadge.textContent = '2단계';
+            stepText.textContent = `[순서 변경] 점 C를 중심으로 반지름이 ${state.b}인 원을 먼저 그립니다.`;
+          } else if (p >= 0.55 && p < 0.85) {
+            stepBadge.textContent = '3단계';
+            stepText.textContent = `끼인각 ${state.angleC}° 방향으로 반직선을 그어 교점 A를 찾습니다.`;
+          }
+        }
+
+        if (p >= 0.85) {
+          stepBadge.textContent = '4단계';
+          stepBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold shrink-0';
+          stepText.textContent = '점 A와 점 B를 눈금 없는 자로 연결하여 △ABC를 완성합니다!';
+          drawCompletedTriangle(evalRes, Bx, By, Cx, Cy, Ax, Ay, s4);
+        }
+      }
+
+      // --- [모드 3: ASA] 한 변과 그 양 끝각이 주어졌을 때 ---
+      function renderASA(evalRes, pxPerUnit, Bx, By, Cx, Cy, Ax, Ay, s2, s3, s4, p) {
+        const deg2rad = (d) => (d * Math.PI) / 180;
+        const radB = deg2rad(state.angleB);
+        const radC = deg2rad(state.angleC);
+
+        const rayBAngle = -radB;             // B에서 오른쪽 위 방향
+        const rayCAngle = Math.PI + radC;    // C에서 왼쪽 위 방향
+
+        const rayLen = evalRes.valid
+          ? Math.max(evalRes.b, evalRes.c) * pxPerUnit + 45
+          : Math.min(canvasWidth, canvasHeight) * 0.52;
+
+        const endBX = Bx + Math.cos(rayBAngle) * rayLen;
+        const endBY = By + Math.sin(rayBAngle) * rayLen;
+        const endCX = Cx + Math.cos(rayCAngle) * rayLen;
+        const endCY = Cy + Math.sin(rayCAngle) * rayLen;
+
+        const drawRayB = (prog, showRuler) => {
+          if (prog <= 0) return;
+          drawAngleArc(Bx, By, 0, rayBAngle, 36, '#f59e0b', `${state.angleB}°`, Math.min(1, prog * 1.4));
+          const curX = Bx + (endBX - Bx) * prog;
+          const curY = By + (endBY - By) * prog;
+          ctx.save();
+          ctx.strokeStyle = '#9333ea';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(Bx, By);
+          ctx.lineTo(curX, curY);
+          ctx.stroke();
+          ctx.restore();
+
+          if (showRuler) drawRuler(Bx, By, endBX, endBY, 0.9);
+        };
+
+        const drawRayC = (prog, showRuler) => {
+          if (prog <= 0) return;
+          drawAngleArc(Cx, Cy, Math.PI, rayCAngle, 36, '#f59e0b', `${state.angleC}°`, Math.min(1, prog * 1.4));
+          const curX = Cx + (endCX - Cx) * prog;
+          const curY = Cy + (endCY - Cy) * prog;
+          ctx.save();
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(Cx, Cy);
+          ctx.lineTo(curX, curY);
+          ctx.stroke();
+          ctx.restore();
+
+          if (showRuler) drawRuler(Cx, Cy, endCX, endCY, 0.9);
+        };
+
+        if (!state.altOrder) {
+          drawRayB(s2, p >= 0.25 && p < 0.55);
+          drawRayC(s3, p >= 0.55 && p < 0.85);
+        } else {
+          drawRayC(s2, p >= 0.25 && p < 0.55);
+          drawRayB(s3, p >= 0.55 && p < 0.85);
+        }
+
+        if (p >= 0.25 && p < 0.55) {
+          stepBadge.textContent = '2단계';
+          stepText.textContent = !state.altOrder
+            ? `점 B에서 크기가 ${state.angleB}°인 각을 작도하여 반직선을 긋습니다.`
+            : `[순서 변경] 점 C에서 크기가 ${state.angleC}°인 각을 먼저 작도합니다.`;
+        } else if (p >= 0.55 && p < 0.85) {
+          stepBadge.textContent = '3단계';
+          stepText.textContent = !state.altOrder
+            ? `점 C에서 크기가 ${state.angleC}°인 각을 작도하여 반직선을 긋습니다.`
+            : `점 B에서 크기가 ${state.angleB}°인 각을 작도하여 반직선을 긋습니다.`;
+        } else if (p >= 0.85) {
+          if (evalRes.valid) {
+            stepBadge.textContent = '4단계';
+            stepBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold shrink-0';
+            stepText.textContent = '두 반직선이 만나는 교점 A를 찾아 삼각형을 완성합니다!';
+            drawCompletedTriangle(evalRes, Bx, By, Cx, Cy, Ax, Ay, s4);
+          } else {
+            stepBadge.textContent = '작도 실패';
+            stepBadge.className = 'px-2.5 py-0.5 rounded-full bg-red-600 text-white text-xs font-extrabold shrink-0';
+            stepText.textContent = '두 반직선이 평행하거나 벌어져서 만나지 않습니다!';
+            failReason.textContent = evalRes.reason;
+            failOverlay.classList.remove('hidden');
+          }
+        }
+      }
+
+      // --- 완성된 삼각형 △ABC 및 모든 변·각 수치 렌더링 ---
+      function drawCompletedTriangle(evalRes, Bx, By, Cx, Cy, Ax, Ay, s4) {
+        ctx.save();
+
+        // 내부 연한 파랑 채우기
+        ctx.globalAlpha = s4 * 0.14;
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.moveTo(Bx, By);
+        ctx.lineTo(Cx, Cy);
+        ctx.lineTo(Ax, Ay);
+        ctx.closePath();
+        ctx.fill();
+
+        // 삼각형 세 변 굵은 실선
+        ctx.globalAlpha = Math.max(0.3, s4);
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+
+        // 변 c (AB)
+        ctx.strokeStyle = '#9333ea';
+        ctx.beginPath();
+        ctx.moveTo(Bx, By);
+        ctx.lineTo(Ax, Ay);
+        ctx.stroke();
+
+        // 변 b (AC)
+        ctx.strokeStyle = '#059669';
+        ctx.beginPath();
+        ctx.moveTo(Cx, Cy);
+        ctx.lineTo(Ax, Ay);
+        ctx.stroke();
+
+        // 변 a (BC)
+        ctx.strokeStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.moveTo(Bx, By);
+        ctx.lineTo(Cx, Cy);
+        ctx.stroke();
+
+        // 꼭짓점 A 하이라이트
+        drawVertexPoint(Ax, Ay, 'A', '#dc2626', 0, -18);
+
+        if (s4 > 0.4) {
+          // 세 변의 길이 라벨 표시
+          drawSideLabel((Bx + Ax) / 2 - 28, (By + Ay) / 2 - 4, `c = ${evalRes.c}`, '#7e22ce');
+          drawSideLabel((Cx + Ax) / 2 + 28, (Cy + Ay) / 2 - 4, `b = ${evalRes.b}`, '#047857');
+
+          // 꼭짓점 A 내각 표시
+          const angAB = Math.atan2(By - Ay, Bx - Ax);
+          const angAC = Math.atan2(Cy - Ay, Cx - Ax);
+          drawAngleArc(Ax, Ay, angAC, angAB, 28, '#ef4444', `${evalRes.degA}°`, 1);
+
+          // SSS 모드에서도 완성 시 ∠B, ∠C 각도 표시
+          if (state.mode === 'SSS') {
+            drawAngleArc(Bx, By, 0, -evalRes.radB, 30, '#f59e0b', `${evalRes.degB}°`, 1);
+            drawAngleArc(Cx, Cy, Math.PI, Math.PI + evalRes.radC, 30, '#f59e0b', `${evalRes.degC}°`, 1);
+          } else if (state.mode === 'SAS') {
+            drawAngleArc(Bx, By, 0, -evalRes.radB, 30, '#f59e0b', `${evalRes.degB}°`, 1);
+          }
+        }
+
+        ctx.restore();
+
+        if (s4 >= 0.8) {
+          successSummary.textContent = `세 변 (${evalRes.a}, ${evalRes.b}, ${evalRes.c}) · 세 각 (${evalRes.degA}°, ${evalRes.degB}°, ${evalRes.degC}°)`;
+          successOverlay.classList.remove('hidden');
+        }
+      }
+
+      function drawVertexPoint(x, y, label, color, offsetX, offsetY) {
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.font = '900 16px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x + offsetX, y + offsetY);
+        ctx.restore();
+      }
+
+      function drawSideLabel(x, y, text, color) {
+        ctx.save();
+        ctx.font = 'bold 13px "Noto Sans KR", sans-serif';
+        const metrics = ctx.measureText(text);
+        const padX = 8;
+        const w = metrics.width + padX * 2;
+        const h = 22;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = color + '66';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y - h / 2, w, h, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
+      // --- 메인 애니메이션 프레임 루프 ---
+      function animate(timestamp) {
+        if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+        const dt = (timestamp - state.lastTimestamp) / 1000;
+        state.lastTimestamp = timestamp;
+
+        if (state.isPlaying && state.progress < 1) {
+          // 기본 1배속 시 전체 작도 약 4.8초 소요
+          const duration = 4.8 / state.speed;
+          state.progress = Math.min(1, state.progress + dt / duration);
+
+          if (state.progress >= 1) {
+            state.isPlaying = false;
+            updateUI();
+          } else {
+            checkExplorationTasks(evaluateTriangle());
+          }
+        }
+
+        renderScene();
+        requestAnimationFrame(animate);
+      }
+
+      // --- 이벤트 바인딩 ---
+      function restartAnimation() {
+        state.progress = 0;
+        state.isPlaying = true;
+        updateUI();
+      }
+
+      modeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.mode = tab.dataset.mode;
+          state.altOrder = false;
+          restartAnimation();
+        });
+      });
+
+      sliderA.addEventListener('input', (e) => {
+        state.a = Number(e.target.value);
+        restartAnimation();
+      });
+
+      sliderB.addEventListener('input', (e) => {
+        state.b = Number(e.target.value);
+        restartAnimation();
+      });
+
+      sliderC.addEventListener('input', (e) => {
+        state.c = Number(e.target.value);
+        restartAnimation();
+      });
+
+      sliderAngleB.addEventListener('input', (e) => {
+        state.angleB = Number(e.target.value);
+        restartAnimation();
+      });
+
+      sliderAngleC.addEventListener('input', (e) => {
+        state.angleC = Number(e.target.value);
+        restartAnimation();
+      });
+
+      btnOrder.addEventListener('click', () => {
+        state.altOrder = !state.altOrder;
+        restartAnimation();
+      });
+
+      btnPlay.addEventListener('click', () => {
+        if (state.progress >= 1) {
+          state.progress = 0;
+          state.isPlaying = true;
+        } else {
+          state.isPlaying = !state.isPlaying;
+        }
+        updateUI();
+      });
+
+      btnReplay.addEventListener('click', () => {
+        restartAnimation();
+      });
+
+      speedBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.speed = Number(btn.dataset.speed);
+          speedBtns.forEach((b) => {
+            const active = Number(b.dataset.speed) === state.speed;
+            b.className = active
+              ? 'speed-btn px-3 py-1 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm border border-blue-200'
+              : 'speed-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70';
+          });
+        });
+      });
+
+      // 탐구 과제 프리셋 버튼
+      document.getElementById('preset-task-1').addEventListener('click', () => {
+        state.mode = 'SSS';
+        state.a = 8;
+        state.b = 4;
+        state.c = 3;
+        sliderA.value = 8;
+        sliderB.value = 4;
+        sliderC.value = 3;
+        state.altOrder = false;
+        restartAnimation();
+      });
+
+      document.getElementById('preset-task-2').addEventListener('click', () => {
+        state.mode = 'ASA';
+        state.a = 7;
+        state.angleB = 100;
+        state.angleC = 85;
+        sliderA.value = 7;
+        sliderAngleB.value = 100;
+        sliderAngleC.value = 85;
+        state.altOrder = false;
+        restartAnimation();
+      });
+
+      // 초기 실행
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        updateUI();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
